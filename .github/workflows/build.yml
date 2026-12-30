@@ -1,0 +1,42 @@
+name: Build Native 2024 APK
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Unpack and Build
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then echo "No zip yet"; exit 0; fi
+          unzip -q "$ZIP_FILE" -d src_dir
+          PROJ_DIR=$(find src_dir -name "gradlew" -exec dirname {} \; | head -n 1)
+          cd "$PROJ_DIR"
+          grep -rlE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" app/src/ | xargs -r sed -i -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/5.182.4.101/g'
+          grep -rl "7777" app/src/ | xargs -r sed -i 's/7777/3165/g'
+          sed -i 's/jcenter()/mavenCentral()/g' build.gradle || true
+          chmod +x gradlew
+          ./gradlew assembleRelease -x checkReleaseAarMetadata --no-daemon
+          keytool -genkeypair -v -keystore /tmp/key.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Severnaya,O=Severnaya,C=RU"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name "zipalign" | sort -V | tail -n 1)
+          RAW_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          "$ZIPALIGN" -f 4 "$RAW_APK" aligned.apk
+          "$APKSIGNER" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks /tmp/key.keystore --ks-pass pass:123456 --out "$GITHUB_WORKSPACE/SevernayaNative.apk" aligned.apk
+      - uses: softprops/action-gh-release@v2
+        if: hashFiles('SevernayaNative.apk') != ''
+        with:
+          tag_name: latest
+          name: Severnaya Native 2024
+          files: SevernayaNative.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
