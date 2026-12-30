@@ -43,7 +43,46 @@ jobs:
           sed -i '/autoimageslider/d;/un7zip/d;/circleprogressbar/d;/prdownloader/Id;/MaskedEditText/Id' app/build.gradle
           sed -i 's/android {/android {\n    aaptOptions { cruncherEnabled = false }/g' app/build.gradle
           mkdir -p app/src/main/res/values
-          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources>' '    <declare-styleable name="MaskedEditText">' '        <attr name="mask" format="string" />' '        <attr name="allowed_chars" format="string" />' '        <attr name="denied_chars" format="string" />' '        <attr name="char_representation" format="string" />' '        <attr name="keep_hint" format="boolean" />' '    </declare-styleable>' '</resources>' > app/src/main/res/values/attrs_masked.xml
+          cat << 'EOF' > app/src/main/res/values/attrs_custom.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <declare-styleable name="MaskedEditText">
+                  <attr name="mask" format="string" />
+                  <attr name="allowed_chars" format="string" />
+                  <attr name="denied_chars" format="string" />
+                  <attr name="char_representation" format="string" />
+                  <attr name="keep_hint" format="boolean" />
+              </declare-styleable>
+              <declare-styleable name="CircleProgressBar">
+                  <attr name="progress_shader" format="enum"><enum name="linear" value="0"/><enum name="radial" value="1"/><enum name="sweep" value="2"/></attr>
+                  <attr name="progress_text_color" format="color" />
+                  <attr name="progress_style" format="enum"><enum name="line" value="0"/><enum name="solid" value="1"/><enum name="solid_line" value="2"/></attr>
+                  <attr name="progress_stroke_width" format="dimension" />
+                  <attr name="progress_start_color" format="color" />
+                  <attr name="progress_end_color" format="color" />
+                  <attr name="progress_background_color" format="color" />
+                  <attr name="progress_text_size" format="dimension" />
+                  <attr name="progress_stroke_cap" format="enum"><enum name="butt" value="0"/><enum name="round" value="1"/><enum name="square" value="2"/></attr>
+                  <attr name="line_count" format="integer" />
+                  <attr name="line_width" format="dimension" />
+                  <attr name="draw_progress_text" format="boolean" />
+              </declare-styleable>
+              <declare-styleable name="SliderView">
+                  <attr name="sliderIndicatorOrientation" format="enum"><enum name="horizontal" value="0"/><enum name="vertical" value="1"/></attr>
+                  <attr name="sliderIndicatorRadius" format="dimension" />
+                  <attr name="sliderIndicatorPadding" format="dimension" />
+                  <attr name="sliderIndicatorMargin" format="dimension" />
+                  <attr name="sliderIndicatorGravity" format="integer" />
+                  <attr name="sliderIndicatorSelectedColor" format="color" />
+                  <attr name="sliderIndicatorUnselectedColor" format="color" />
+                  <attr name="sliderAnimationDuration" format="integer" />
+                  <attr name="sliderScrollTimeInSec" format="integer" />
+                  <attr name="sliderAutoCycleEnabled" format="boolean" />
+                  <attr name="sliderStartAutoCycle" format="boolean" />
+                  <attr name="sliderAutoCycleDirection" format="enum"><enum name="right" value="0"/><enum name="left" value="1"/><enum name="back_and_forth" value="2"/></attr>
+              </declare-styleable>
+          </resources>
+          EOF
           chmod +x gradlew
           ./gradlew assembleRelease -x checkReleaseAarMetadata --no-daemon
           keytool -genkeypair -v -keystore /tmp/key.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Severnaya,O=Severnaya,C=RU"
