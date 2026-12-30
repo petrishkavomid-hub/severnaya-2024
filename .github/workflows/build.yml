@@ -14,12 +14,13 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Unpack and Build
+      - name: Download Source and Build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then echo "No zip yet"; exit 0; fi
-          unzip -q "$ZIP_FILE" -d src_dir
-          PROJ_DIR=$(find src_dir -name "gradlew" -exec dirname {} \; | head -n 1)
+          gh release download 1v -p "*.zip" -D /tmp/src
+          unzip -q /tmp/src/*.zip -d /tmp/unpacked
+          PROJ_DIR=$(find /tmp/unpacked -name "gradlew" -exec dirname {} \; | head -n 1)
           cd "$PROJ_DIR"
           grep -rlE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" app/src/ | xargs -r sed -i -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/5.182.4.101/g'
           grep -rl "7777" app/src/ | xargs -r sed -i 's/7777/3165/g'
@@ -33,7 +34,6 @@ jobs:
           "$ZIPALIGN" -f 4 "$RAW_APK" aligned.apk
           "$APKSIGNER" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks /tmp/key.keystore --ks-pass pass:123456 --out "$GITHUB_WORKSPACE/SevernayaNative.apk" aligned.apk
       - uses: softprops/action-gh-release@v2
-        if: hashFiles('SevernayaNative.apk') != ''
         with:
           tag_name: latest
           name: Severnaya Native 2024
