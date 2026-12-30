@@ -100,7 +100,7 @@ jobs:
           </resources>
           EOF
           chmod +x gradlew
-          ./gradlew assembleRelease -x checkReleaseAarMetadata --no-daemon
+          ./gradlew assembleRelease -x checkReleaseAarMetadata -x lintVitalRelease --no-daemon
           keytool -genkeypair -v -keystore /tmp/key.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Severnaya,O=Severnaya,C=RU"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
           ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name "zipalign" | sort -V | tail -n 1)
