@@ -25,7 +25,8 @@ jobs:
           grep -rlE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" app/src/ | xargs -r sed -i -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/5.182.4.101/g'
           grep -rl "7777" app/src/ | xargs -r sed -i 's/7777/3165/g'
           sed -i 's/jcenter()/mavenCentral()/g' build.gradle || true
-          sed -i '/autoimageslider/d;/un7zip/d' app/build.gradle
+          sed -i '/autoimageslider/d;/un7zip/d;/circleprogressbar/d' app/build.gradle
+          sed -i 's/com.mindorks.android:prdownloader:0.6.0/com.github.amitshekhariitbhu:PRDownloader:1.0.1/g' app/build.gradle
           chmod +x gradlew
           ./gradlew assembleRelease -x checkReleaseAarMetadata --no-daemon
           keytool -genkeypair -v -keystore /tmp/key.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Severnaya,O=Severnaya,C=RU"
