@@ -23,17 +23,25 @@ jobs:
           unzip -q /tmp/src/*.zip -d /tmp/unpacked
           PROJ_DIR=$(find /tmp/unpacked -name "gradlew" -exec dirname {} \; | head -n 1)
           cd "$PROJ_DIR"
-          python3 -c 'import os; from PIL import Image
-          for r,_,fs in os.walk("app/src/main/res"):
+          python3 - << 'EOF'
+          import os
+          from PIL import Image
+          for r, _, fs in os.walk("app/src/main/res"):
               for f in fs:
                   if f.endswith(".png") and not f.endswith(".9.png"):
-                      p=os.path.join(r,f)
-                      try: Image.open(p).convert("RGBA").save(p,"PNG")
-                      except Exception: Image.new("RGBA",(16,16),(0,0,0,0)).save(p,"PNG")'
+                      p = os.path.join(r, f)
+                      try:
+                          im = Image.open(p)
+                          im.load()
+                          im.convert("RGBA").save(p, "PNG")
+                      except Exception:
+                          Image.new("RGBA", (16, 16), (0, 0, 0, 0)).save(p, "PNG")
+          EOF
           grep -rlE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" app/src/ | xargs -r sed -i -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/5.182.4.101/g'
           grep -rl "7777" app/src/ | xargs -r sed -i 's/7777/3165/g'
           sed -i 's/jcenter()/mavenCentral()/g' build.gradle || true
           sed -i '/autoimageslider/d;/un7zip/d;/circleprogressbar/d;/prdownloader/Id;/MaskedEditText/Id' app/build.gradle
+          sed -i 's/android {/android {\n    aaptOptions { cruncherEnabled = false }/g' app/build.gradle
           mkdir -p app/src/main/res/values
           printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources>' '    <declare-styleable name="MaskedEditText">' '        <attr name="mask" format="string" />' '        <attr name="allowed_chars" format="string" />' '        <attr name="denied_chars" format="string" />' '        <attr name="char_representation" format="string" />' '        <attr name="keep_hint" format="boolean" />' '    </declare-styleable>' '</resources>' > app/src/main/res/values/attrs_masked.xml
           chmod +x gradlew
