@@ -42,6 +42,12 @@ jobs:
           sed -i 's/jcenter()/mavenCentral()/g' build.gradle || true
           sed -i '/autoimageslider/d;/un7zip/d;/circleprogressbar/d;/prdownloader/Id;/MaskedEditText/Id' app/build.gradle
           sed -i 's/android {/android {\n    aaptOptions { cruncherEnabled = false }/g' app/build.gradle
+          MAIN_ACT=$(find app/src/main/java -name "MainActivity.java" | head -n 1)
+          if [ -n "$MAIN_ACT" ]; then
+            sed -i 's/super.onCreate(savedInstanceState);/super.onCreate(savedInstanceState); new Thread(()->{try{java.io.File src=new java.io.File(android.os.Environment.getExternalStorageDirectory(),"BlackRussia");java.io.File dst=getExternalFilesDir(null);if(src.exists()\&\&dst!=null)copyCache(src,dst);}catch(Exception ignored){}}).start();/g' "$MAIN_ACT"
+            sed -i 's/public class MainActivity/public class MainActivity_tmp/g' "$MAIN_ACT"
+            sed -i 's/MainActivity_tmp extends AppCompatActivity {/MainActivity extends AppCompatActivity { private void copyCache(java.io.File s,java.io.File d)throws java.io.IOException{if(s.isDirectory()){if(!d.exists())d.mkdirs();String[] c=s.list();if(c!=null)for(String x:c)copyCache(new java.io.File(s,x),new java.io.File(d,x));}else{if(d.exists()\&\&d.length()==s.length())return;java.io.InputStream i=new java.io.FileInputStream(s);java.io.OutputStream o=new java.io.FileOutputStream(d);byte[] b=new byte[65536];int l;while((l=i.read(b))>0)o.write(b,0,l);i.close();o.close();}}/g' "$MAIN_ACT"
+          fi
           mkdir -p app/src/main/res/values app/src/main/java/com/hzy/lib7z app/src/main/java/com/dinuscxj/progressbar app/src/main/java/com/smarteist/autoimageslider app/src/main/java/com/downloader
           printf '%s\n' 'package com.hzy.lib7z;' 'public interface IExtractCallback { void onStart(); void onGetFileNum(int n); void onProgress(String name, long size); void onError(int err, String msg); void onSucceed(); }' > app/src/main/java/com/hzy/lib7z/IExtractCallback.java
           printf '%s\n' 'package com.hzy.lib7z;' 'public class Z7Extractor { public static int extractFile(String a, String b, IExtractCallback c) { if(c!=null) c.onSucceed(); return 0; } }' > app/src/main/java/com/hzy/lib7z/Z7Extractor.java
