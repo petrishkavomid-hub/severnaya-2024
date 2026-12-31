@@ -27,24 +27,10 @@ jobs:
           unzip -q /tmp/src/*.zip -d /tmp/unpacked
           PROJ_DIR=$(find /tmp/unpacked -name "gradlew" -exec dirname {} \; | head -n 1)
           cd "$PROJ_DIR"
-          NDK_BUILD=$(find "$ANDROID_HOME/ndk" -name "ndk-build" | sort -V | tail -n 1)
-          JNI_MK=$(find /tmp/unpacked -name "Android.mk" | head -n 1)
-          if [ -n "$NDK_BUILD" ] && [ -n "$JNI_MK" ]; then
-            JNI_DIR=$(dirname "$JNI_MK")
-            sed -i 's/com\/byparad1st\/game/com\/blackrussia\/game/g;s/com_byparad1st_game/com_blackrussia_game/g' "$JNI_DIR"/*.cpp "$JNI_DIR"/*.h "$JNI_DIR"/*/*.cpp "$JNI_DIR"/*/*.h 2>/dev/null || true
-            "$NDK_BUILD" -C "$JNI_DIR" APP_ABI=armeabi-v7a -j4 || true
-            BUILT_SO=$(find /tmp/unpacked -path "*/libs/armeabi-v7a/libsamp.so" | head -n 1)
-            if [ -n "$BUILT_SO" ]; then cp "$BUILT_SO" app/src/main/jniLibs/armeabi-v7a/libsamp.so; fi
-          fi
-          if readelf -d app/src/main/jniLibs/armeabi-v7a/libsamp.so 2>&1 | grep -qE "not found|Error|corrupt"; then
-            OLD_SO=$(find "$GITHUB_WORKSPACE/old_repo" -name "libsamp.so" | head -n 1)
-            if [ -n "$OLD_SO" ]; then
-              cp "$OLD_SO" app/src/main/jniLibs/armeabi-v7a/libsamp.so
-              sed -i "s/applicationId 'com.blackrussia.game'/applicationId 'com.byparad1st.game'/g" app/build.gradle
-              find app/src/main/java -type f -exec sed -i 's/package com\.blackrussia\.game/package com.byparad1st.game/g;s/import com\.blackrussia\.game/import com.byparad1st.game/g' {} +
-              sed -i 's/package="com\.blackrussia\.game"/package="com.byparad1st.game"/g;s/com\.blackrussia\.game\./com.byparad1st.game./g' app/src/main/AndroidManifest.xml
-            fi
-          fi
+          OLD_SO=$(find "$GITHUB_WORKSPACE/old_repo" -name "libsamp.so" | head -n 1)
+          cp -f "$OLD_SO" app/src/main/jniLibs/armeabi-v7a/libsamp.so
+          sed -i "s/com\.blackrussia\.game/com.byparad1st.game/g" app/build.gradle app/src/main/AndroidManifest.xml
+          find app/src/main/java -type f -exec sed -i 's/com\.blackrussia\.game/com.byparad1st.game/g' {} +
           python3 - << 'EOF'
           import os
           from PIL import Image
@@ -83,3 +69,62 @@ jobs:
           printf '%s\n' 'package com.downloader;' 'public interface OnDownloadListener { void onDownloadComplete(); void onError(Error e); }' > app/src/main/java/com/downloader/OnDownloadListener.java
           printf '%s\n' 'package com.downloader;' 'public interface OnProgressListener { void onProgress(Progress p); }' > app/src/main/java/com/downloader/OnProgressListener.java
           printf '%s\n' 'package com.downloader;' 'public class PRDownloader { public static void initialize(Object c){} public static RequestBuilder download(String u, String p, String f){return new RequestBuilder();} public static void cancelAll(){} public static class RequestBuilder { public RequestBuilder build(){return this;} public RequestBuilder setOnProgressListener(OnProgressListener l){return this;} public int start(OnDownloadListener l){if(l!=null)l.onDownloadComplete();return 1;} } }' > app/src/main/java/com/downloader/PRDownloader.java
+          cat << 'EOF' > app/src/main/res/values/attrs_custom.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <declare-styleable name="MaskedEditText">
+                  <attr name="mask" format="string" />
+                  <attr name="allowed_chars" format="string" />
+                  <attr name="denied_chars" format="string" />
+                  <attr name="char_representation" format="string" />
+                  <attr name="keep_hint" format="boolean" />
+              </declare-styleable>
+              <declare-styleable name="CircleProgressBar">
+                  <attr name="progress_shader" format="enum"><enum name="linear" value="0"/><enum name="radial" value="1"/><enum name="sweep" value="2"/></attr>
+                  <attr name="progress_text_color" format="color" />
+                  <attr name="progress_style" format="enum"><enum name="line" value="0"/><enum name="solid" value="1"/><enum name="solid_line" value="2"/></attr>
+                  <attr name="progress_stroke_width" format="dimension" />
+                  <attr name="progress_start_color" format="color" />
+                  <attr name="progress_end_color" format="color" />
+                  <attr name="progress_background_color" format="color" />
+                  <attr name="progress_text_size" format="dimension" />
+                  <attr name="progress_stroke_cap" format="enum"><enum name="butt" value="0"/><enum name="round" value="1"/><enum name="square" value="2"/></attr>
+                  <attr name="line_count" format="integer" />
+                  <attr name="line_width" format="dimension" />
+                  <attr name="draw_progress_text" format="boolean" />
+                  <attr name="progress_start_degree" format="integer" />
+                  <attr name="drawBackgroundOutsideProgress" format="boolean" />
+              </declare-styleable>
+              <declare-styleable name="SliderView">
+                  <attr name="sliderIndicatorOrientation" format="enum"><enum name="horizontal" value="0"/><enum name="vertical" value="1"/></attr>
+                  <attr name="sliderIndicatorRadius" format="dimension" />
+                  <attr name="sliderIndicatorPadding" format="dimension" />
+                  <attr name="sliderIndicatorMargin" format="dimension" />
+                  <attr name="sliderIndicatorMarginBottom" format="dimension" />
+                  <attr name="sliderIndicatorEnabled" format="boolean" />
+                  <attr name="sliderIndicatorGravity"><flag name="bottom" value="80"/><flag name="center_horizontal" value="1"/><flag name="top" value="48"/><flag name="left" value="3"/><flag name="right" value="5"/></attr>
+                  <attr name="sliderIndicatorSelectedColor" format="color" />
+                  <attr name="sliderIndicatorUnselectedColor" format="color" />
+                  <attr name="sliderAnimationDuration" format="integer" />
+                  <attr name="sliderScrollTimeInSec" format="integer" />
+                  <attr name="sliderAutoCycleEnabled" format="boolean" />
+                  <attr name="sliderStartAutoCycle" format="boolean" />
+                  <attr name="sliderAutoCycleDirection" format="enum"><enum name="right" value="0"/><enum name="left" value="1"/><enum name="back_and_forth" value="2"/></attr>
+              </declare-styleable>
+          </resources>
+          EOF
+          chmod +x gradlew
+          ./gradlew assembleRelease -x checkReleaseAarMetadata -x lintVitalRelease --no-daemon
+          keytool -genkeypair -v -keystore /tmp/key.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Severnaya,O=Severnaya,C=RU"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name "zipalign" | sort -V | tail -n 1)
+          RAW_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          "$ZIPALIGN" -f 4 "$RAW_APK" aligned.apk
+          "$APKSIGNER" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks /tmp/key.keystore --ks-pass pass:123456 --out "$GITHUB_WORKSPACE/SevernayaNative.apk" aligned.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Severnaya Native 2024
+          files: SevernayaNative.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
