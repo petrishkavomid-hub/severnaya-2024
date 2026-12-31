@@ -20,14 +20,21 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
           gh release download 1v -p "*.zip" -D /tmp/src
+          mkdir -p /tmp/unpacked
           unzip -q /tmp/src/*.zip -d /tmp/unpacked
+          # Убираем пробелы в пути (NDK не умеет с ними работать)
+          find /tmp/unpacked -maxdepth 1 -type d -name "* *" | while read -r d; do mv "$d" "${d// /_}"; done
           PROJ_DIR=$(find /tmp/unpacked -name "gradlew" -exec dirname {} \; | head -n 1)
           NDK_BUILD=$(find "$ANDROID_HOME/ndk" -name "ndk-build" | sort -V | tail -n 1)
           JNI_MK=$(find /tmp/unpacked -name "Android.mk" | head -n 1)
           JNI_DIR=$(dirname "$JNI_MK")
+          # Собираем libsamp.so из исходников
           "$NDK_BUILD" -C "$JNI_DIR" APP_ABI=armeabi-v7a -j4
           BUILT_SO=$(find /tmp/unpacked -path "*/libs/armeabi-v7a/libsamp.so" | head -n 1)
+          if [ -z "$BUILT_SO" ]; then echo "libsamp.so not built"; exit 1; fi
           cd "$PROJ_DIR"
+          # Удаляем старый битый .so и кладём новый
+          rm -f app/src/main/jniLibs/armeabi-v7a/libsamp.so
           cp -f "$BUILT_SO" app/src/main/jniLibs/armeabi-v7a/libsamp.so
           python3 - << 'EOF'
           import os
