@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: main_repo
       - uses: actions/checkout@v4
         with:
           repository: petrishkavomid-hub/Black-Russia-Source
@@ -23,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
-          gh release download 1v -p "*.zip" -D /tmp/src
+          gh release download 1v -R petrishkavomid-hub/severnaya-2024 -p "*.zip" -D /tmp/src
           unzip -q /tmp/src/*.zip -d /tmp/unpacked
           PROJ_DIR=$(find /tmp/unpacked -name "gradlew" -exec dirname {} \; | head -n 1)
           cd "$PROJ_DIR"
